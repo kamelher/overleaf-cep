@@ -43,8 +43,10 @@ services:
       OVERLEAF_SITE_URL: http://localhost:8080
 
       # Template gallery (requires OVERLEAF_TEMPLATE_GALLERY, plus categories)
+      # Categories are space-separated (split on whitespace, not commas).
+      # Optional per-category labels: TEMPLATE_THESIS_NAME / TEMPLATE_SLIDES_DESCRIPTION, etc.
       OVERLEAF_TEMPLATE_GALLERY: "true"
-      OVERLEAF_TEMPLATE_CATEGORIES: "thesis,slides"
+      OVERLEAF_TEMPLATE_CATEGORIES: "thesis slides"
       OVERLEAF_NON_ADMIN_CAN_PUBLISH_TEMPLATES: "true"
 
       # Instance stats dashboard (/admin/instance-stats)
@@ -77,7 +79,6 @@ services:
       # OVERLEAF_LDAP_UPDATE_USER_DETAILS_ON_LOGIN: 'true'
 
       # OVERLEAF_TEMPLATES_USER_ID: "578773160210479700917ee5"
-      # OVERLEAF_NEW_PROJECT_TEMPLATE_LINKS: '[ {"name":"All Templates","url":"/templates/all"}]'
 
       # OVERLEAF_PROXY_LEARN: "true"
 
