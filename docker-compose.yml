@@ -13,7 +13,7 @@ services:
       git-bridge:
         condition: service_started
     ports:
-      - 8080:80
+      - 80:80
     stop_grace_period: 60s
     volumes:
       - ~/sharelatex_data:/var/lib/overleaf
