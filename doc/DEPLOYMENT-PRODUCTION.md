@@ -156,7 +156,8 @@ adapt it to match the live stack (values from section 2):
 
       # --- new CE+ settings (keep as committed) ---
       OVERLEAF_TEMPLATE_GALLERY: "true"
-      OVERLEAF_TEMPLATE_CATEGORIES: "thesis,slides"
+      # Categories are space-separated (split on whitespace, not commas)
+      OVERLEAF_TEMPLATE_CATEGORIES: "thesis slides"
       OVERLEAF_NON_ADMIN_CAN_PUBLISH_TEMPLATES: "true"
       INSTANCE_STATS_ENABLED: "true"
       INSTANCE_STATS_RETENTION_DAYS: "365"
@@ -189,7 +190,7 @@ destroy rollback-ability. Bump mongo separately, later, if desired.
 - `ADMIN_EMAIL`: **not needed** for an upgrade — the existing admin
   account survives in mongo. Only set it for a fresh install (section 11).
 
-Everything else stays as committed (the `location /api/` nginx fix and
+Everything else stays as committed (the `location /api/v0/` nginx fix and
 `GIT_BRIDGE_*` defaults are baked into the image; the git-bridge service
 block and `~/git-bridge_data` volume are new and start empty — that's fine).
 
@@ -242,7 +243,13 @@ mongo data is untouched; websockets reconnect automatically).
 
 Git-clone error codes: 401 = bad/expired PAT or `GIT_BRIDGE_ENABLED`
 missing; 403 = `V1_HISTORY_URL` not `http://sharelatex:3100/api`, or the
-nginx image predates the `location /api/` fix (rebuild + recreate).
+nginx image predates the `location /api/v0/` fix (rebuild + recreate).
+
+**Template gallery**: `/api/templates` and friends are served by the web
+process, so nginx routes **only** `/api/v0/` (git-bridge's snapshot API) to
+the private api process; a blanket `location /api/` to 3000 would break the
+gallery (Express 404 → empty list). Categories are whitespace-separated —
+`"thesis,slides"` would create a single bogus category.
 
 ## 10. Rollback
 
@@ -352,7 +359,7 @@ docker exec sharelatex df -h /var/lib/overleaf
 | Base image build fails on `apt-get update` | Plain-HTTP archive mirrors blocked — the committed `Dockerfile-base` rewrites sources to HTTPS; don't revert |
 | After cutover, login fails / "connection refused" to mongo | New compose mongo service doesn't mirror the live one (replSet name, image tag, data path). Compare with section 2 notes |
 | `git clone` 401 | Bad/expired PAT, or `GIT_BRIDGE_ENABLED` missing |
-| `git clone` 403 | `V1_HISTORY_URL` not `http://sharelatex:3100/api`, or image predates the `location /api/` nginx fix |
+| `git clone` 403 | `V1_HISTORY_URL` not `http://sharelatex:3100/api`, or image predates the `location /api/v0/` nginx fix |
 | Compile → 500 / ECONNREFUSED `127.0.0.1:3013` | A `SANDBOXED_COMPILES=true` block crept into compose — remove it (sandboxed compiles are Pro-only) |
 | Old image won't start after a failed cutover | Expected: DB was migrated forward. Restore the backup (section 10) |
 | OOM kills during pdflatex | Raise available RAM; watch `docker stats` while compiling |

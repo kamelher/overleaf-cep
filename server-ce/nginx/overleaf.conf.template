@@ -9,9 +9,12 @@ server {
 		internal;
 	}
 
-	# Private web API (ENABLED_SERVICES=api process). git-bridge calls
-	# /api/v0/docs/... on the public port, so this must reach web-api, not web.
-	location /api/ {
+	# Private web API (ENABLED_SERVICES=api process). Only git-bridge's
+	# snapshot endpoints (/api/v0/docs/...) live on the private api process,
+	# so route just that prefix to web-api (3000). Everything else under
+	# /api/ (template gallery /api/templates, /api/project, public API) is
+	# served by the web process (4000) via `location /`.
+	location /api/v0/ {
 		proxy_pass http://127.0.0.1:3000;
 		proxy_http_version 1.1;
 		proxy_set_header Upgrade $http_upgrade;
