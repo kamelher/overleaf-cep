@@ -4,7 +4,6 @@ services:
     # Community Edition Plus image (built from server-ce/, includes LLM,
     # git-bridge support, template gallery, instance stats, linked-url-proxy)
     image: sharelatex/sharelatex:ext-ce
-    platform: linux/amd64
     container_name: sharelatex
     depends_on:
       mongo:
