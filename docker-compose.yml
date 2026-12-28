@@ -4,6 +4,7 @@ services:
     # Community Edition Plus image (built from server-ce/, includes LLM,
     # git-bridge support, template gallery, instance stats, linked-url-proxy)
     image: sharelatex/sharelatex:ext-ce
+    platform: linux/amd64
     container_name: sharelatex
     depends_on:
       mongo:
@@ -38,7 +39,7 @@ services:
       # Disables email confirmation requirement
       EMAIL_CONFIRMATION_DISABLED: "true"
 
-      OVERLEAF_INVITE_TOKEN_SECRET: "Pp9x22y+25vJECiLY5fcyaSrPJ/Lml+0N5Sx2yyXIsc="
+      OVERLEAF_INVITE_TOKEN_SECRET: "YOUR_GENERATED_SECRET_HERE"
 
       OVERLEAF_SITE_URL: http://localhost:8080
 
