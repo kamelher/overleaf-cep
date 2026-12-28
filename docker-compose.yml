@@ -4,6 +4,7 @@ services:
     # Server Pro users:
     # image: quay.io/sharelatex/sharelatex-pro
     image: sharelatex/sharelatex
+    platform: linux/amd64
     container_name: sharelatex
     depends_on:
       mongo:
@@ -11,7 +12,7 @@ services:
       redis:
         condition: service_started
     ports:
-      - 80:80
+      - 8080:80
     stop_grace_period: 60s
     volumes:
       - ~/sharelatex_data:/var/lib/overleaf
@@ -41,6 +42,7 @@ services:
       # Disables email confirmation requirement
       EMAIL_CONFIRMATION_DISABLED: "true"
 
+      OVERLEAF_INVITE_TOKEN_SECRET: "Pp9x22y+25vJECiLY5fcyaSrPJ/Lml+0N5Sx2yyXIsc="
       ## Set for SSL via nginx-proxy
       #VIRTUAL_HOST: 103.112.212.22
 
