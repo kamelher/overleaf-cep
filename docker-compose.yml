@@ -1,26 +1,22 @@
 services:
   sharelatex:
     restart: always
-    # Server Pro users:
-    # image: quay.io/sharelatex/sharelatex-pro
-    image: sharelatex/sharelatex
-    platform: linux/amd64
+    # Community Edition Plus image (built from server-ce/, includes LLM,
+    # git-bridge support, template gallery, instance stats, linked-url-proxy)
+    image: sharelatex/sharelatex:ext-ce
     container_name: sharelatex
     depends_on:
       mongo:
         condition: service_healthy
       redis:
         condition: service_started
+      git-bridge:
+        condition: service_started
     ports:
       - 8080:80
     stop_grace_period: 60s
     volumes:
       - ~/sharelatex_data:/var/lib/overleaf
-      ########################################################################
-      ####  Server Pro: Uncomment the following line to mount the docker  ####
-      ####             socket, required for Sibling Containers to work    ####
-      ########################################################################
-      # - /var/run/docker.sock:/var/run/docker.sock
     environment:
       OVERLEAF_APP_NAME: Overleaf Community Edition
 
@@ -43,52 +39,31 @@ services:
       EMAIL_CONFIRMATION_DISABLED: "true"
 
       OVERLEAF_INVITE_TOKEN_SECRET: "Pp9x22y+25vJECiLY5fcyaSrPJ/Lml+0N5Sx2yyXIsc="
-      ## Set for SSL via nginx-proxy
-      #VIRTUAL_HOST: 103.112.212.22
 
-      # OVERLEAF_SITE_URL: http://overleaf.example.com
-      # OVERLEAF_NAV_TITLE: Overleaf Community Edition
-      # OVERLEAF_HEADER_IMAGE_URL: http://example.com/mylogo.png
-      # OVERLEAF_HEADER_IMAGE_URL_LIGHT: http://example.com/mylogo-light.png
-      # OVERLEAF_HEADER_IMAGE_URL_DARK: http://example.com/mylogo-dark.png
-      # OVERLEAF_ADMIN_EMAIL: support@it.com
+      OVERLEAF_SITE_URL: http://localhost:8080
 
-      # OVERLEAF_LEFT_FOOTER: '[{"text": "Another page I want to link to can be found <a href=\"here\">here</a>"} ]'
-      # OVERLEAF_RIGHT_FOOTER: '[{"text": "Hello I am on the Right"} ]'
-
-      # OVERLEAF_EMAIL_FROM_ADDRESS: "hello@example.com"
-
-      # OVERLEAF_EMAIL_AWS_SES_ACCESS_KEY_ID:
-      # OVERLEAF_EMAIL_AWS_SES_SECRET_KEY:
-
-      # OVERLEAF_EMAIL_SMTP_HOST: smtp.example.com
-      # OVERLEAF_EMAIL_SMTP_PORT: 587
-      # OVERLEAF_EMAIL_SMTP_SECURE: false
-      # OVERLEAF_EMAIL_SMTP_USER:
-      # OVERLEAF_EMAIL_SMTP_PASS:
-      # OVERLEAF_EMAIL_SMTP_TLS_REJECT_UNAUTH: true
-      # OVERLEAF_EMAIL_SMTP_IGNORE_TLS: false
-      # OVERLEAF_EMAIL_SMTP_NAME: '127.0.0.1'
-      # OVERLEAF_EMAIL_SMTP_LOGGER: true
-      # OVERLEAF_CUSTOM_EMAIL_FOOTER: "This system is run by department x"
-
-      # ENABLE_CRON_RESOURCE_DELETION: true
-
-      ################
-      ## Server Pro ##
-      ################
-
-      ## The Community Edition is intended for use in environments where all users are trusted and is not appropriate for
-      ## scenarios where isolation of users is required. Sandboxed Compiles are not available in the Community Edition,
-      ## so the following environment variables must be commented out to avoid compile issues.
-      ##
-      ## Sandboxed Compiles: https://docs.overleaf.com/on-premises/configuration/overleaf-toolkit/server-pro-only-configuration/sandboxed-compiles
+      # Template gallery (requires OVERLEAF_TEMPLATE_GALLERY, plus categories)
+      OVERLEAF_TEMPLATE_GALLERY: "true"
       OVERLEAF_TEMPLATE_CATEGORIES: "thesis,slides"
       OVERLEAF_NON_ADMIN_CAN_PUBLISH_TEMPLATES: "true"
-      INSTANCE_STATS_RETENTION_DAYS: "365"
-      PROJECT_INSPECTION_ENABLED: "true"
-      LLM_ENABLED: "true"
 
+      # Instance stats dashboard (/admin/instance-stats)
+      INSTANCE_STATS_ENABLED: "true"
+      INSTANCE_STATS_RETENTION_DAYS: "365"
+
+      # Project inspection
+      PROJECT_INSPECTION_ENABLED: "true"
+
+      # LLM features (provider + API key configured in /admin/llm/settings)
+      LLM_ENABLED: "true"
+      LLM_WEB_FETCH_ENABLED: "true"
+
+      # Git bridge (git protocol access: git clone http://localhost:8080/git/<projectId>.git)
+      GIT_BRIDGE_ENABLED: "true"
+      # GIT_BRIDGE_HOST / GIT_BRIDGE_PORT are set by the CE+ image itself (git-bridge:8000)
+      # git-bridge fetches blob download URLs from this base; it must be reachable
+      # from the git-bridge container (hence the container name, not 127.0.0.1)
+      V1_HISTORY_URL: http://sharelatex:3100/api
 
       ## Works with test LDAP server shown at bottom of docker compose
       # OVERLEAF_LDAP_URL: 'ldap://ldap:389'
@@ -105,6 +80,31 @@ services:
       # OVERLEAF_NEW_PROJECT_TEMPLATE_LINKS: '[ {"name":"All Templates","url":"/templates/all"}]'
 
       # OVERLEAF_PROXY_LEARN: "true"
+
+      # Nextcloud sync (no Nextcloud server available, kept for reference)
+      # NEXTCLOUD_SYNC_ENABLED: "true"
+      # NEXTCLOUD_SYNC_URL:
+      # NEXTCLOUD_SYNC_TOKEN:
+      # NEXTCLOUD_SYNC_APP_TOKEN:
+
+      # Zotero integration (linked file type enabled above; credentials below)
+      # ZOTERO_API_KEY:
+      # ZOTERO_USER_ID:
+
+  git-bridge:
+    restart: always
+    build: ./services/git-bridge
+    image: overleaf-git-bridge:ext-ce
+    container_name: git-bridge
+    volumes:
+      - ~/git-bridge_data:/git-bridge-data
+    environment:
+      GIT_BRIDGE_PORT: "8000"
+      GIT_BRIDGE_ROOT_DIR: /git-bridge-data
+      GIT_BRIDGE_API_BASE_URL: http://sharelatex/api/v0
+      GIT_BRIDGE_POSTBACK_BASE_URL: http://git-bridge:8000
+      GIT_BRIDGE_OAUTH2_SERVER: http://sharelatex
+      GIT_BRIDGE_ALLOWED_CORS_ORIGINS: http://localhost:8080
 
   mongo:
     restart: always

@@ -20,6 +20,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked true \
 # Enable caching: https://docs.docker.com/reference/dockerfile/#example-cache-apt-packages
 &&  rm -f /etc/apt/apt.conf.d/docker-clean && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache \
+# Use HTTPS for Ubuntu archives: some networks (e.g. Docker Desktop VMs behind
+# corporate firewalls) block plain HTTP/80 to the archive mirrors.
+&&  sed -i 's|^URIs: http://ports.ubuntu.com|URIs: https://ports.ubuntu.com|; s|^URIs: http://archive.ubuntu.com|URIs: https://archive.ubuntu.com|' /etc/apt/sources.list.d/ubuntu.sources \
 &&  apt-get update \
 &&  apt-get install -y \
       unattended-upgrades \
