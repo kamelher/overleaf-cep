@@ -22,6 +22,8 @@ services:
 
       OVERLEAF_MONGO_URL: mongodb://mongo/sharelatex
 
+      # OVERLEAF_MONGO_URL: "mongodb://mongo:27017/sharelatex?replicaSet=overleaf"
+
       # Same property, unfortunately with different names in
       # different locations
       OVERLEAF_REDIS_HOST: redis
@@ -153,3 +155,7 @@ services:
   #     volumes:
   #       - /var/run/docker.sock:/tmp/docker.sock:ro
   #       - /home/overleaf/tmp:/etc/nginx/certs
+networks:
+  default:
+    external: true
+    name: "overleaf_default"
